@@ -1,0 +1,36 @@
+# tests/test_stub.tg - platform-independent tests for the biometric stub
+# backends. These run on any platform (Windows, Linux) without hardware.
+#
+# Run from the tigr-biometric root with:
+#   daomai run tests/test_stub.tg
+
+from biometric.bio_stub import BiometricResult, bio_win_available, bio_win_authenticate
+
+ok: bool = True
+
+# bio_win_available always returns False on stub
+avail: bool = bio_win_available()
+if avail:
+    print("FAIL bio_stub bio_win_available should return False")
+    ok = False
+
+# bio_win_authenticate returns a result with success=False and a non-empty error
+result: BiometricResult = bio_win_authenticate("Test authentication")
+if result.success:
+    print("FAIL bio_stub bio_win_authenticate should not succeed")
+    ok = False
+if result.error == "":
+    print("FAIL bio_stub bio_win_authenticate should have a non-empty error message")
+    ok = False
+
+# default BiometricResult is not successful and has no error (zero value)
+blank: BiometricResult = BiometricResult()
+if blank.success:
+    print("FAIL BiometricResult default should have success=False")
+    ok = False
+if blank.error != "":
+    print("FAIL BiometricResult default should have empty error")
+    ok = False
+
+assert ok
+print("ALL OK: True")

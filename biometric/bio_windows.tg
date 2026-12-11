@@ -1,0 +1,159 @@
+# bio_windows.tg - Windows Hello biometric authentication via
+# Windows.Security.Credentials.UI.UserConsentVerifier (WinRT), invoked by
+# spawning powershell.exe. Requires Windows 10 build 10240 or later.
+#
+# Origin: inspired by tauri-plugin-biometric (MIT/Apache-2.0):
+#   https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/biometric
+# No code is copied; the Windows Hello API surface is from the Windows SDK.
+# See LICENSE-UPSTREAM for the upstream attribution notice.
+#
+# UserConsentVerifierAvailability enum values:
+#   Available=0, DeviceBusy=1, DeviceNotPresent=2,
+#   DisabledByPolicy=3, NotConfiguredForUser=4
+#
+# UserConsentVerificationResult enum values:
+#   Verified=0, DeviceBusy=1, DeviceNotPresent=2, DisabledByPolicy=3,
+#   NotConfiguredForUser=4, RetriesExhausted=5, Canceled=6
+
+from proc_command import ProcCommand
+from proc_windows import proc_run
+
+
+class BiometricResult:
+    """Result of a biometric authentication attempt.
+
+    success -- True when the user was verified by Windows Hello.
+    error   -- empty string on success; a human-readable message on failure."""
+
+    success: bool
+    error: str
+
+    def __init__(self) -> None:
+        self.success = False
+        self.error = ""
+
+
+def _ps_escape(s: str) -> str:
+    """Escape a string for safe embedding in a PowerShell single-quoted string.
+
+    PowerShell single-quoted strings treat every character literally except
+    a single quote, which is escaped by doubling it."""
+    return s.replace("'", "''")
+
+
+def _parse_int(s: str) -> int:
+    """Parse a non-negative decimal integer string; return -1 on any error."""
+    if len(s) == 0:
+        return -1
+    result: int = 0
+    i: int = 0
+    while i < len(s):
+        d: int = ord(s[i]) - 48
+        if d < 0 or d > 9:
+            return -1
+        result = result * 10 + d
+        i += 1
+    return result
+
+
+def bio_win_available() -> bool:
+    """Return True if Windows Hello is available and configured for this user.
+
+    Spawns powershell.exe and calls
+    UserConsentVerifier.CheckAvailabilityAsync(). Returns False on any error:
+    device absent, policy disabled, not configured, or PowerShell not found."""
+    script: str = (
+        "try {\n"
+        "  $t = [Windows.Security.Credentials.UI.UserConsentVerifier,"
+        " Windows.Security.Credentials.UI, ContentType=WindowsRuntime]\n"
+        "  $s = [int]($t::CheckAvailabilityAsync().GetAwaiter().GetResult())\n"
+        "  Write-Output $s\n"
+        "  exit 0\n"
+        "} catch {\n"
+        "  Write-Output ('error:' + $_.Exception.Message)\n"
+        "  exit 2\n"
+        "}\n"
+    )
+    cmd: ProcCommand = ProcCommand("powershell.exe")
+    cmd.arg("-NoProfile")
+    cmd.arg("-NonInteractive")
+    cmd.arg("-Command")
+    cmd.arg("-")
+    cmd.input_text(script)
+    cmd.timeout(10000)
+    r = proc_run(cmd)
+    if not r.started:
+        return False
+    if r.code != 0:
+        return False
+    out: str = r.out_text().strip()
+    return _parse_int(out) == 0
+
+
+def bio_win_authenticate(reason: str) -> BiometricResult:
+    """Display the Windows Hello prompt with text `reason` and return the result.
+
+    Shows the system Windows Hello dialog. Returns BiometricResult.success=True
+    when the user passes verification. On failure, success=False and error
+    describes the reason (canceled, retries exhausted, device not present, etc.).
+
+    Note: the Windows Hello dialog requires a visible desktop session. Running
+    from a service or non-interactive session may prevent the dialog from
+    appearing."""
+    result: BiometricResult = BiometricResult()
+    safe: str = _ps_escape(reason)
+    script: str = (
+        "try {\n"
+        "  $t = [Windows.Security.Credentials.UI.UserConsentVerifier,"
+        " Windows.Security.Credentials.UI, ContentType=WindowsRuntime]\n"
+        "  $s = [int]($t::RequestVerificationAsync('" + safe + "').GetAwaiter().GetResult())\n"
+        "  Write-Output $s\n"
+        "  exit 0\n"
+        "} catch {\n"
+        "  Write-Output ('error:' + $_.Exception.Message)\n"
+        "  exit 2\n"
+        "}\n"
+    )
+    cmd: ProcCommand = ProcCommand("powershell.exe")
+    cmd.arg("-NoProfile")
+    cmd.arg("-NonInteractive")
+    cmd.arg("-Command")
+    cmd.arg("-")
+    cmd.input_text(script)
+    cmd.timeout(60000)
+    r = proc_run(cmd)
+    if not r.started:
+        result.error = "failed to start powershell: " + r.error
+        return result
+    out: str = r.out_text().strip()
+    if r.code != 0:
+        # PowerShell exited abnormally (exception, type-load failure, etc.)
+        if out.startswith("error:"):
+            result.error = out[6:]
+        elif out != "":
+            result.error = out
+        else:
+            err: str = r.err_text().strip()
+            if err != "":
+                result.error = err
+            else:
+                result.error = "Windows Hello error (exit " + str(r.code) + ")"
+        return result
+    code: int = _parse_int(out)
+    if code == 0:
+        result.success = True
+    elif code == 1:
+        result.error = "device busy"
+    elif code == 2:
+        result.error = "biometric device not present"
+    elif code == 3:
+        result.error = "disabled by policy"
+    elif code == 4:
+        result.error = "not configured for user"
+    elif code == 5:
+        result.error = "retries exhausted"
+    elif code == 6:
+        result.error = "canceled"
+    else:
+        result.error = "authentication failed (code " + str(code) + ")"
+    return result

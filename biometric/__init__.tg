@@ -1,0 +1,43 @@
+"""Biometric authentication (fingerprint, face ID) for Tigr.
+
+Windows x64 (native build): uses Windows Hello via
+Windows.Security.Credentials.UI.UserConsentVerifier. Requires Windows 10
+build 10240 or later with a configured biometric device.
+
+Linux, Android or other platforms: import biometric.bio_stub (or
+biometric.bio_android on Android) directly. Those stubs expose the same
+function names and return "not supported on this platform".
+
+Usage (Windows):
+
+    from biometric import biometric_available, biometric_authenticate
+
+    if biometric_available():
+        result = biometric_authenticate("Confirm your identity")
+        if result.success:
+            print("verified")
+        else:
+            print("failed:", result.error)
+"""
+
+from biometric.bio_windows import BiometricResult, bio_win_available, bio_win_authenticate
+
+
+def biometric_available() -> bool:
+    """Return True if biometric authentication hardware is present and configured.
+
+    On Windows x64, queries Windows Hello (UserConsentVerifier). Returns False
+    when the device has no biometric sensor, the sensor is busy, the feature
+    is disabled by policy, or the user has not set up Windows Hello."""
+    return bio_win_available()
+
+
+def biometric_authenticate(reason: str) -> BiometricResult:
+    """Prompt the user for biometric authentication and return the result.
+
+    reason -- the prompt text shown in the Windows Hello dialog.
+
+    Returns a BiometricResult. On success, result.success is True. On failure,
+    result.success is False and result.error describes the reason (canceled,
+    retries exhausted, device not present, etc.)."""
+    return bio_win_authenticate(reason)

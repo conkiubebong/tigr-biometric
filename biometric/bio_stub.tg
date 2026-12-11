@@ -1,0 +1,32 @@
+# bio_stub.tg - biometric stub for platforms without Windows Hello support.
+#
+# Returns "not supported on this platform" for Linux, generic Unix, and any
+# build where the Windows Hello backend is unavailable. Import this directly
+# when you know biometrics are not available, or in unit-test harnesses that
+# should not trigger real hardware prompts.
+#
+# The public function names match bio_windows.tg so callers can swap backends
+# without changing call sites.
+
+
+class BiometricResult:
+    """Stub BiometricResult. success is always False on this platform."""
+
+    success: bool
+    error: str
+
+    def __init__(self) -> None:
+        self.success = False
+        self.error = ""
+
+
+def bio_win_available() -> bool:
+    """Always returns False: no biometric hardware or OS support on this platform."""
+    return False
+
+
+def bio_win_authenticate(reason: str) -> BiometricResult:
+    """Always returns failure: biometric authentication is not supported here."""
+    result: BiometricResult = BiometricResult()
+    result.error = "not supported on this platform"
+    return result

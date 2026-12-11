@@ -1,0 +1,35 @@
+# bio_android.tg - Android biometric stub for CLI/background contexts.
+#
+# Android BiometricPrompt (API 28+) requires a live Activity Context that is
+# not available in a command-line process. Import this stub when running in a
+# CLI context on Android. For full biometric support in an Android app, call
+# BiometricPrompt directly from an Activity or Fragment.
+#
+# The public function names match bio_windows.tg so callers can swap backends
+# without changing call sites.
+
+
+class BiometricResult:
+    """Stub BiometricResult for Android CLI context."""
+
+    success: bool
+    error: str
+
+    def __init__(self) -> None:
+        self.success = False
+        self.error = ""
+
+
+def bio_win_available() -> bool:
+    """Returns False: BiometricPrompt requires an Activity Context, unavailable here."""
+    return False
+
+
+def bio_win_authenticate(reason: str) -> BiometricResult:
+    """Returns failure: BiometricPrompt requires an Activity Context.
+
+    Integrate android.hardware.biometrics.BiometricPrompt directly in an
+    Android Activity or Fragment for real biometric authentication."""
+    result: BiometricResult = BiometricResult()
+    result.error = "Android biometric requires an Activity Context; use BiometricPrompt in an Activity instead"
+    return result

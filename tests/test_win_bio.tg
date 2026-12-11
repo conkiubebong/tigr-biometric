@@ -1,0 +1,34 @@
+# tests/test_win_bio.tg - Windows Hello availability probe.
+# Requires a native Windows x64 build (daomai build). No biometric hardware
+# required; the test only checks whether bio_win_available() returns a valid
+# bool and whether bio_win_authenticate handles the "unavailable" case cleanly.
+#
+# Run from the tigr-biometric root with (Windows, after daomai install tigr-process):
+#   daomai run tests/test_win_bio.tg
+
+from biometric.bio_windows import BiometricResult, bio_win_available, bio_win_authenticate
+
+ok: bool = True
+
+# bio_win_available must return a bool (True or False).
+# On a machine without biometric hardware it returns False; that is correct.
+avail: bool = bio_win_available()
+if avail:
+    print("Windows Hello is available on this machine")
+else:
+    print("Windows Hello is not available (no hardware, not configured, or disabled by policy)")
+
+# When not available, bio_win_authenticate must return a usable BiometricResult
+# (not crash). We call it only when unavailable to avoid a live dialog.
+if not avail:
+    result: BiometricResult = bio_win_authenticate("tigr-biometric test")
+    if result.success:
+        print("FAIL bio_win_authenticate returned success when hardware is unavailable")
+        ok = False
+    if result.error == "":
+        print("FAIL bio_win_authenticate should have an error message when unavailable")
+        ok = False
+    print("bio_win_authenticate error (expected): " + result.error)
+
+assert ok
+print("ALL OK: True")

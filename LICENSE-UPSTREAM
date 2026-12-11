@@ -1,0 +1,10 @@
+This module is inspired by tauri-plugin-biometric, part of the Tauri plugins
+workspace (https://github.com/tauri-apps/plugins-workspace), which is
+Copyright (c) 2019-2024 Tauri Programme within The Commons Conservancy.
+
+tauri-plugin-biometric is dual-licensed under the MIT License and the
+Apache License, Version 2.0.
+
+No source code from tauri-plugin-biometric is included in tigr-biometric.
+Only the Windows Hello API surface (UserConsentVerifier) from the Windows SDK
+and the general approach of spawning a platform helper were drawn from it.

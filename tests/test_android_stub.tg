@@ -1,0 +1,27 @@
+# tests/test_android_stub.tg - tests for the Android stub backend.
+# Platform-independent: runs on any platform.
+#
+# Run from the tigr-biometric root with:
+#   daomai run tests/test_android_stub.tg
+
+from biometric.bio_android import BiometricResult, bio_win_available, bio_win_authenticate
+
+ok: bool = True
+
+# Android stub never signals availability
+avail: bool = bio_win_available()
+if avail:
+    print("FAIL bio_android bio_win_available should return False")
+    ok = False
+
+# Android stub returns a clear error about Activity Context
+result: BiometricResult = bio_win_authenticate("Test authentication")
+if result.success:
+    print("FAIL bio_android bio_win_authenticate should not succeed")
+    ok = False
+if result.error == "":
+    print("FAIL bio_android bio_win_authenticate should have a non-empty error message")
+    ok = False
+
+assert ok
+print("ALL OK: True")
