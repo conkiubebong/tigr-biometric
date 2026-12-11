@@ -1,0 +1,10 @@
+{
+  "name": "tigr-biometric",
+  "description": "Biometric authentication (fingerprint, face ID) for Tigr: Windows Hello on Windows x64, stubs for Android and Linux.",
+  "latest": "",
+  "versions": {},
+  "imports": [
+    "biometric"
+  ],
+  "verified_targets": []
+}
