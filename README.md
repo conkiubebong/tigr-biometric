@@ -1,29 +1,16 @@
 # tigr-biometric
 
-Biometric authentication (fingerprint, face ID) for Tigr.
-
-- **Windows x64**: Windows Hello via `UserConsentVerifier` (WinRT). Requires
-  Windows 10 build 10240 or later with a configured biometric sensor.
-- **Android**: stub — `BiometricPrompt` requires an Activity Context not
-  available in CLI processes. Integrate `BiometricPrompt` in an Activity for
-  full Android biometric support.
-- **Linux / other**: stub returning "not supported on this platform".
+Biometric authentication (fingerprint, face ID) for Tigr. Uses Windows Hello (UserConsentVerifier) on Windows x64. Android and Linux return a stub result indicating the platform is not supported in a CLI context.
 
 ## Install
 
-```sh
+```
 daomai install tigr-biometric
 ```
 
-## Import
+## Quick start
 
-```python
-from biometric import biometric_available, biometric_authenticate
-```
-
-## Usage
-
-```python
+```tigr
 from biometric import biometric_available, biometric_authenticate
 
 if biometric_available():
@@ -31,34 +18,29 @@ if biometric_available():
     if result.success:
         print("verified")
     else:
-        print("failed:", result.error)
+        print("failed: " + result.error)
 else:
-    print("biometric authentication is not available on this machine")
+    print("biometric not available on this device")
 ```
 
-On Linux or platforms without Windows Hello, import the stub directly:
+## API
 
-```python
-from biometric.bio_stub import bio_win_available, bio_win_authenticate
-```
+### `biometric_available() -> bool`
+Return `True` when biometric authentication hardware is present and configured. On Windows x64, queries Windows Hello (UserConsentVerifier). Returns `False` when no sensor is found, the sensor is busy, the feature is disabled by policy, or Windows Hello is not set up.
 
-## Public API
+### `biometric_authenticate(reason: str) -> BiometricResult`
+Display the system biometric prompt with the given `reason` text and return the result. `reason` is shown in the Windows Hello dialog.
 
-```
-BiometricResult: { success: bool, error: str }
+### `BiometricResult`
+Result of an authentication attempt. Fields: `success: bool`, `error: str`. On failure `success` is `False` and `error` describes the reason (canceled, retries exhausted, device not present, etc.).
 
-biometric_available() -> bool
-    Return True if Windows Hello is present and configured for this user.
+## Platform support
 
-biometric_authenticate(reason: str) -> BiometricResult
-    Show the Windows Hello prompt. Returns success=True when verified.
-```
-
-## Origin
-
-Inspired by [tauri-plugin-biometric](https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/biometric) (MIT/Apache-2.0).
-No code is copied. The Windows Hello API surface (`UserConsentVerifier`) is from the Windows SDK.
+| Platform | Status |
+|----------|--------|
+| Windows x64 | ✅ |
+| Linux x64 | ❌ |
+| Android ARM64 | ❌ |
 
 ## License
-
-MIT or Apache-2.0 (your choice). See `LICENSE-MIT` and `LICENSE-APACHE`.
+MIT or Apache-2.0 — see LICENSE files.
