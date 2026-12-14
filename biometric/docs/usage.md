@@ -12,6 +12,10 @@ The `biometric` import is the Windows backend. It needs [tigr-process](https://g
 | `biometric_authenticate(reason: str) -> BiometricResult` | Asks Windows Hello to verify the user, showing `reason` in the system dialog. |
 | `BiometricResult` | `success: bool` and `error: str`. A new result has `success = False` and an empty `error`. |
 
+`reason` reaches PowerShell in the environment variable `TIGR_BIOMETRIC_REASON`, never as script text, so no character in it can run as code. A `reason` with a NUL character is refused (`reason contains a NUL character`). In v0.1.0 and earlier source, a `reason` with a typographic quote (U+2018..U+201B) could run PowerShell commands where the console code page decodes it (65001, 874, 1258 and others).
+
+`tests/run_injection.ps1 -Process <tigr-process clone>` tests this without showing a dialog.
+
 The availability check gives PowerShell 10 seconds and authentication gives it 60 seconds. The dialog needs a visible desktop session, so it may not appear from a service or other non-interactive session.
 
 ## Example

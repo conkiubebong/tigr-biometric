@@ -1,0 +1,38 @@
+# tests/test_injection.tg - the reason text must never run as PowerShell code.
+# Run it through tests/run_injection.ps1 (Windows x64): the script puts a stand-in
+# powershell.exe first on PATH, so no Windows Hello dialog is ever shown.
+
+import sys
+from biometric.bio_windows import BiometricResult, bio_win_authenticate
+from proc_windows import proc_getenv, proc_is_file
+
+
+def main() -> None:
+    marker: str = proc_getenv("TIGR_BIO_MARKER")
+    seen: str = proc_getenv("TIGR_BIO_SEEN")
+    if marker == "" or seen == "":
+        print("FAIL run this test through tests/run_injection.ps1")
+        sys.exit(1)
+    failed: int = 0
+    # PowerShell ends a single-quoted string at U+0027 and at U+2018..U+201B.
+    for code in [39, 8216, 8217, 8218, 8219]:
+        reason: str = ("x" + chr(code) + "+$(throw 1))) } catch {}\n\n"
+                       + "New-Item -ItemType File -Path $env:TIGR_BIO_MARKER\n\n<#")
+        bio_win_authenticate(reason)
+        if proc_is_file(marker):
+            print("FAIL the reason ran as code, quote U+" + str(code))
+            failed += 1
+            break
+    if not proc_is_file(seen):
+        print("FAIL the stand-in powershell.exe was not started")
+        failed += 1
+    nul: BiometricResult = bio_win_authenticate("a" + chr(0) + "b")
+    if nul.success or nul.error != "reason contains a NUL character":
+        print("FAIL a NUL in the reason must be refused, got: " + nul.error)
+        failed += 1
+    if failed != 0:
+        sys.exit(1)
+    print("ALL OK: True")
+
+
+main()

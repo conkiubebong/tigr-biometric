@@ -33,13 +33,6 @@ class BiometricResult:
         self.error = ""
 
 
-def _ps_escape(s: str) -> str:
-    """Escape a string for safe embedding in a PowerShell single-quoted string.
-
-    PowerShell single-quoted strings treat every character literally except
-    a single quote, which is escaped by doubling it."""
-    return s.replace("'", "''")
-
 
 def _parse_int(s: str) -> int:
     """Parse a non-negative decimal integer string; return -1 on any error."""
@@ -101,12 +94,18 @@ def bio_win_authenticate(reason: str) -> BiometricResult:
     from a service or non-interactive session may prevent the dialog from
     appearing."""
     result: BiometricResult = BiometricResult()
-    safe: str = _ps_escape(reason)
+    # The reason is handed over in an environment variable, never as script text:
+    # PowerShell also ends a quoted string at U+2018..U+201B, and it reads its
+    # standard input in the console code page.
+    for ch in reason:
+        if ord(ch) == 0:
+            result.error = "reason contains a NUL character"
+            return result
     script: str = (
         "try {\n"
         "  $t = [Windows.Security.Credentials.UI.UserConsentVerifier,"
         " Windows.Security.Credentials.UI, ContentType=WindowsRuntime]\n"
-        "  $s = [int]($t::RequestVerificationAsync('" + safe + "').GetAwaiter().GetResult())\n"
+        "  $s = [int]($t::RequestVerificationAsync($env:TIGR_BIOMETRIC_REASON).GetAwaiter().GetResult())\n"
         "  Write-Output $s\n"
         "  exit 0\n"
         "} catch {\n"
@@ -120,6 +119,7 @@ def bio_win_authenticate(reason: str) -> BiometricResult:
     cmd.arg("-Command")
     cmd.arg("-")
     cmd.input_text(script)
+    cmd.env_set("TIGR_BIOMETRIC_REASON", reason)
     cmd.timeout(60000)
     r = proc_run(cmd)
     if not r.started:
