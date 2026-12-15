@@ -1,7 +1,7 @@
 # tests/test_stub.tg - platform-independent tests for the biometric stub
 # backends. These run on any platform (Windows, Linux) without hardware.
 #
-# Run from the tigr-biometric root with:
+# Run from the tigr_biometric root with:
 #   daomai run tests/test_stub.tg
 
 from biometric.bio_stub import BiometricResult, bio_win_available, bio_win_authenticate

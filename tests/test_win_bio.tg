@@ -3,7 +3,7 @@
 # required; the test only checks whether bio_win_available() returns a valid
 # bool and whether bio_win_authenticate handles the "unavailable" case cleanly.
 #
-# Run from the tigr-biometric root with (Windows, after daomai install tigr-process):
+# Run from the tigr_biometric root with (Windows, after daomai install tigr_process):
 #   daomai run tests/test_win_bio.tg
 
 from biometric.bio_windows import BiometricResult, bio_win_available, bio_win_authenticate
@@ -21,7 +21,7 @@ else:
 # When not available, bio_win_authenticate must return a usable BiometricResult
 # (not crash). We call it only when unavailable to avoid a live dialog.
 if not avail:
-    result: BiometricResult = bio_win_authenticate("tigr-biometric test")
+    result: BiometricResult = bio_win_authenticate("tigr_biometric test")
     if result.success:
         print("FAIL bio_win_authenticate returned success when hardware is unavailable")
         ok = False
