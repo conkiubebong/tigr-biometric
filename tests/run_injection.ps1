@@ -11,6 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$base64 = Join-Path (Split-Path -Parent $root) 'tigr_base64'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("tigr-bio-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force (Join-Path $work 'fake') | Out-Null
 $code = 1
@@ -22,11 +23,21 @@ using System.IO;
 using System.Text;
 
 public static class FakePowerShell {
-    public static int Main() {
+    public static int Main(string[] args) {
         var bytes = new MemoryStream();
-        using (var stdin = Console.OpenStandardInput()) stdin.CopyTo(bytes);
+        string script = "";
+        for (int i = 0; i + 1 < args.Length; i++) {
+            if (String.Equals(args[i], "-EncodedCommand", StringComparison.OrdinalIgnoreCase)) {
+                script = Encoding.Unicode.GetString(Convert.FromBase64String(args[i + 1]));
+                break;
+            }
+        }
+        if (script.Length == 0) {
+            using (var stdin = Console.OpenStandardInput()) stdin.CopyTo(bytes);
+            script = Encoding.UTF8.GetString(bytes.ToArray());
+        }
         var utf8 = new UTF8Encoding(false);
-        string script = utf8.GetString(bytes.ToArray()).Replace("RequestVerificationAsync", "NoSuchMethod");
+        script = script.Replace("RequestVerificationAsync", "NoSuchMethod");
         string dir = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
         string file = Path.Combine(dir, "script.ps1.txt");
         File.WriteAllText(file, script, utf8);
@@ -42,7 +53,7 @@ public static class FakePowerShell {
 '@
     $exe = Join-Path $work 'test.exe'
     Set-Location $work
-    & $Compiler build ((Join-Path $root (Join-Path 'tests' $Test))) --path $root --path (Resolve-Path $Process).Path -o $exe
+    & $Compiler build ((Join-Path $root (Join-Path 'tests' $Test))) --path $root --path (Resolve-Path $Process).Path --path (Resolve-Path $base64).Path -o $exe
     if ($LASTEXITCODE -ne 0) { Write-Host 'build failed'; exit 1 }
     $env:TIGR_BIO_MARKER = Join-Path $work 'marker'
     $env:TIGR_BIO_SEEN = Join-Path $work 'seen'

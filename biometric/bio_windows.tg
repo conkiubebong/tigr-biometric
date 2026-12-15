@@ -17,6 +17,7 @@
 
 from proc_command import ProcCommand
 from proc_windows import proc_run
+from base64 import b64_encode
 
 
 class BiometricResult:
@@ -49,6 +50,19 @@ def _parse_int(s: str) -> int:
     return result
 
 
+def _powershell_encoded(script: str) -> str:
+    """Encode PowerShell source for -EncodedCommand (UTF-16LE, RFC 4648)."""
+    units: list[u16] = script.encode_utf16z()
+    raw: list[int] = []
+    i: int = 0
+    while i + 1 < len(units):
+        value: int = int(units[i])
+        raw.append(value & 255)
+        raw.append((value >> 8) & 255)
+        i += 1
+    return b64_encode(raw)
+
+
 def bio_win_available() -> bool:
     """Return True if Windows Hello is available and configured for this user.
 
@@ -56,10 +70,18 @@ def bio_win_available() -> bool:
     UserConsentVerifier.CheckAvailabilityAsync(). Returns False on any error:
     device absent, policy disabled, not configured, or PowerShell not found."""
     script: str = (
+        "Add-Type -AssemblyName System.Runtime.WindowsRuntime\n"
+        "function Wait-TigrWinRt($operation, $resultType) {\n"
+        "  $ext = [System.WindowsRuntimeSystemExtensions]\n"
+        "  $method = $ext.GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 } | Select-Object -First 1\n"
+        "  $task = $method.MakeGenericMethod($resultType).Invoke($null, @($operation))\n"
+        "  return $task.GetAwaiter().GetResult()\n"
+        "}\n"
         "try {\n"
         "  $t = [Windows.Security.Credentials.UI.UserConsentVerifier,"
         " Windows.Security.Credentials.UI, ContentType=WindowsRuntime]\n"
-        "  $s = [int]($t::CheckAvailabilityAsync().GetAwaiter().GetResult())\n"
+        "  $op = $t::CheckAvailabilityAsync()\n"
+        "  $s = [int](Wait-TigrWinRt $op ([Windows.Security.Credentials.UI.UserConsentVerifierAvailability]))\n"
         "  Write-Output $s\n"
         "  exit 0\n"
         "} catch {\n"
@@ -70,9 +92,8 @@ def bio_win_available() -> bool:
     cmd: ProcCommand = ProcCommand("powershell.exe")
     cmd.arg("-NoProfile")
     cmd.arg("-NonInteractive")
-    cmd.arg("-Command")
-    cmd.arg("-")
-    cmd.input_text(script)
+    cmd.arg("-EncodedCommand")
+    cmd.arg(_powershell_encoded(script))
     cmd.timeout(10000)
     r = proc_run(cmd)
     if not r.started:
@@ -102,10 +123,18 @@ def bio_win_authenticate(reason: str) -> BiometricResult:
             result.error = "reason contains a NUL character"
             return result
     script: str = (
+        "Add-Type -AssemblyName System.Runtime.WindowsRuntime\n"
+        "function Wait-TigrWinRt($operation, $resultType) {\n"
+        "  $ext = [System.WindowsRuntimeSystemExtensions]\n"
+        "  $method = $ext.GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 } | Select-Object -First 1\n"
+        "  $task = $method.MakeGenericMethod($resultType).Invoke($null, @($operation))\n"
+        "  return $task.GetAwaiter().GetResult()\n"
+        "}\n"
         "try {\n"
         "  $t = [Windows.Security.Credentials.UI.UserConsentVerifier,"
         " Windows.Security.Credentials.UI, ContentType=WindowsRuntime]\n"
-        "  $s = [int]($t::RequestVerificationAsync($env:TIGR_BIOMETRIC_REASON).GetAwaiter().GetResult())\n"
+        "  $op = $t::RequestVerificationAsync($env:TIGR_BIOMETRIC_REASON)\n"
+        "  $s = [int](Wait-TigrWinRt $op ([Windows.Security.Credentials.UI.UserConsentVerificationResult]))\n"
         "  Write-Output $s\n"
         "  exit 0\n"
         "} catch {\n"
@@ -116,9 +145,8 @@ def bio_win_authenticate(reason: str) -> BiometricResult:
     cmd: ProcCommand = ProcCommand("powershell.exe")
     cmd.arg("-NoProfile")
     cmd.arg("-NonInteractive")
-    cmd.arg("-Command")
-    cmd.arg("-")
-    cmd.input_text(script)
+    cmd.arg("-EncodedCommand")
+    cmd.arg(_powershell_encoded(script))
     cmd.env_set("TIGR_BIOMETRIC_REASON", reason)
     cmd.timeout(60000)
     r = proc_run(cmd)

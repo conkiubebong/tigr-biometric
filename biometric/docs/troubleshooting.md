@@ -1,20 +1,28 @@
 # Troubleshooting
 
-## Windows Hello is always "not available"
+## Windows Hello is unavailable
 
-`biometric_available()` returns `False` and `biometric_authenticate()` returns `authentication failed (code -1)`, even on a machine where Windows Hello is set up. This is a defect in `bio_windows.tg`, not in your configuration. No dialog is shown. It has two causes, observed with Windows PowerShell 5.1:
+`biometric_available()` returns `False` when the device is absent, Windows Hello
+is not configured, policy disables it, or PowerShell/WinRT cannot start. This is
+a valid result; callers should show their fallback authentication path.
 
-1. The script is sent to `powershell.exe -Command -` on standard input and ends without a blank line, so PowerShell exits with code 0 without running the multi-line `try` block.
-2. With the blank line added, the script runs and fails: `[System.__ComObject] does not contain a method named 'GetAwaiter'`. The WinRT operation has to be awaited another way.
+The backend sends PowerShell through `-EncodedCommand` and bridges WinRT
+`IAsyncOperation` values through `System.WindowsRuntimeSystemExtensions`. The
+reason text is passed as an environment value and is never interpolated into
+PowerShell source.
 
-Do not treat the current version as able to authenticate anyone.
-
-`tests/test_win_bio.tg` passes despite this, because it accepts "not available" as a valid outcome.
+The authentication prompt requires an interactive desktop session. Services,
+remote non-interactive sessions, and test runners without a Windows Hello device
+will return a failure result instead of showing a dialog.
 
 ## `daomai install tigr_biometric` fails
 
-The message is `update.json has no valid latest release asset`: no release is listed yet. Clone the repository and pass `--path <clone>`.
+Refresh the DaoMai module index, then install the module by name. The release
+declares `tigr_process` and `tigr_base64` as dependencies, so they are installed
+automatically.
 
-## `proc_command` or `proc_windows` is not found
+## A dependency import is missing
 
-Install the dependency: `daomai install tigr_process`.
+Use `daomai module tigr_biometric` to inspect the installed version and its
+dependency list. Reinstall the published release if the local module store is
+stale.

@@ -1,6 +1,10 @@
 {
   "name": "tigr_biometric",
   "description": "Biometric authentication (fingerprint, face ID) for Tigr: Windows Hello on Windows x64, stubs for Android and Linux.",
+  "summary": "Biometric authentication (fingerprint, face) via Windows Hello on Windows x64, with explicit unsupported-platform stubs.",
+  "domain": "security-auth",
+  "use_when": "Prompt for Windows Hello verification and handle unavailable, canceled, or unsupported-platform results explicitly.",
+  "keywords": ["biometric", "fingerprint", "face id", "windows hello", "authentication", "userconsentverifier"],
   "latest": "",
   "versions": {},
   "imports": [
