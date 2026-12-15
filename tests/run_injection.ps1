@@ -1,12 +1,13 @@
-# Build and run tests/test_injection.tg (Windows x64).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tests\run_injection.ps1 -Process <tigr-process clone> [-Compiler daomai.exe]
+# Build and run tests/test_injection.tg, or another test named by -Test (Windows x64).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tests\run_injection.ps1 -Process <tigr_process clone> [-Compiler daomai.exe]
 #
 # A stand-in powershell.exe goes first on PATH. It passes the script it receives to
 # the real Windows PowerShell with the console code page set to 65001 (a UTF-8
 # system), after renaming RequestVerificationAsync so that no dialog can appear.
 param(
     [string]$Compiler = 'daomai.exe',
-    [string]$Process = (Join-Path $PSScriptRoot '..\..\tigr-process')
+    [string]$Test = 'test_injection.tg',
+    [string]$Process = (Join-Path $PSScriptRoot '..\..\tigr_process')
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -39,9 +40,9 @@ public static class FakePowerShell {
     }
 }
 '@
-    $exe = Join-Path $work 'test_injection.exe'
+    $exe = Join-Path $work 'test.exe'
     Set-Location $work
-    & $Compiler build (Join-Path $root 'tests\test_injection.tg') --path $root --path (Resolve-Path $Process).Path -o $exe
+    & $Compiler build ((Join-Path $root (Join-Path 'tests' $Test))) --path $root --path (Resolve-Path $Process).Path -o $exe
     if ($LASTEXITCODE -ne 0) { Write-Host 'build failed'; exit 1 }
     $env:TIGR_BIO_MARKER = Join-Path $work 'marker'
     $env:TIGR_BIO_SEEN = Join-Path $work 'seen'

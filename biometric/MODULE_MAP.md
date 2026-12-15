@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Distribution `tigr-biometric` exposes `import biometric`.
+Distribution `tigr_biometric` exposes `import biometric`.
 
 | Capability | Public API | Verified targets |
 | --- | --- | --- |
@@ -21,5 +21,5 @@ No code is copied; the Windows Hello API names come from the Windows SDK.
 
 | Import | Used in | Provided by |
 | --- | --- | --- |
-| `proc_command` | `bio_windows.tg` | tigr-process |
-| `proc_windows` | `bio_windows.tg` | tigr-process |
+| `proc_command` | `bio_windows.tg` | tigr_process |
+| `proc_windows` | `bio_windows.tg` | tigr_process |

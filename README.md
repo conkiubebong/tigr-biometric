@@ -1,4 +1,4 @@
-# tigr-biometric
+# tigr_biometric
 
 Biometric authentication (fingerprint, face) for Tigr through Windows Hello (`UserConsentVerifier`) on Windows x64, with stub backends that always report "not available".
 
@@ -7,11 +7,11 @@ Biometric authentication (fingerprint, face) for Tigr through Windows Hello (`Us
 ## Install
 
 ```
-daomai install tigr-process
-daomai install tigr-biometric
+daomai install tigr_process
+daomai install tigr_biometric
 ```
 
-`tigr-biometric` has no release listed in `update.json` yet, so the second command currently fails. Until it is released, clone this repository and pass `--path <clone>` to `daomai run` or `daomai build`.
+`tigr_biometric` has no release listed in `update.json` yet, so the second command currently fails. Until it is released, clone this repository and pass `--path <clone>` to `daomai run` or `daomai build`.
 
 ## Quick start
 

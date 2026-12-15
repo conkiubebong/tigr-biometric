@@ -11,10 +11,10 @@ Do not treat the current version as able to authenticate anyone.
 
 `tests/test_win_bio.tg` passes despite this, because it accepts "not available" as a valid outcome.
 
-## `daomai install tigr-biometric` fails
+## `daomai install tigr_biometric` fails
 
 The message is `update.json has no valid latest release asset`: no release is listed yet. Clone the repository and pass `--path <clone>`.
 
 ## `proc_command` or `proc_windows` is not found
 
-Install the dependency: `daomai install tigr-process`.
+Install the dependency: `daomai install tigr_process`.

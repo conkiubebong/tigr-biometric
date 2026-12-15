@@ -1,4 +1,4 @@
-# tigr-biometric documentation
+# tigr_biometric documentation
 
 - [Usage](usage.md): the functions, the result type and the dependency.
 - [Platforms](platforms.md): what works on Windows, Linux and Android, and how to use the stubs.
